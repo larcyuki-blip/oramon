@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ORAMON — Metric Summary</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="logo" href="index.html"><div class="logo-icon"><i class="ti ti-database"></i></div><span class="logo-txt">ORAMON</span></a>
+    <div class="sb-sec">Navigation</div>
+    <a class="nav-a" href="active_session_now.html"><i class="ti ti-activity"></i>Active Session</a>
+    <a class="nav-a" href="wait_event.html"><i class="ti ti-clock-pause"></i>Wait Event</a>
+    <a class="nav-a" href="top_sql.html"><i class="ti ti-code"></i>Top SQL</a>
+    <a class="nav-a active" href="index.html"><i class="ti ti-chart-bar"></i>Metric Summary</a>
+    <a class="nav-a" href="sql_monitor.html"><i class="ti ti-eye"></i>SQL Monitor</a>
+    <a class="nav-a" href="#"><i class="ti ti-layout-grid"></i>메뉴6</a>
+    <div class="sb-space"></div>
+  </aside>
+  <div class="main">
+    <nav class="topbar">
+      <a class="tab" href="active_session_now.html">Active Session</a>
+      <a class="tab" href="wait_event.html">Wait Event</a>
+      <a class="tab" href="top_sql.html">Top SQL</a>
+      <a class="tab active" href="index.html">Metric Summary</a>
+      <a class="tab" href="sql_monitor.html">SQL Monitor</a>
+      <a class="tab" href="#">메뉴6</a>
+      <div class="tb-right">
+        <span class="sdot"></span><span class="st-txt">Connected</span>
+        <div class="tb-div"></div>
+        <button class="set-btn"><i class="ti ti-settings"></i>설정</button>
+      </div>
+    </nav>
+    <div class="page"><div class="content" id="content"></div></div>
+  </div>
+</div>
+<div class="overlay" id="setOv">
+  <div class="modal cfg-modal">
+    <div class="modal-head"><div class="modal-ttl"><i class="ti ti-adjustments-horizontal"></i>Metric 설정</div><button class="modal-x" id="setX"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body"><p class="modal-desc">대시보드에 표시할 메트릭을 선택하고 데이터 소스를 설정하세요.</p><div class="cfg-grid" id="cfgGrid"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" id="setCancelBtn">취소</button><button class="btn btn-primary" id="setSaveBtn">저장</button></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SEC=[
+  {title:'CPU 사용률',metrics:[
+    {name:'CPU Usage (%)',val:'74',unit:'%',delta:'+3%',up:false,data:[42,38,55,60,72,80,74,68,76,71,74,70]},
+    {name:'User CPU (%)',val:'38',unit:'%',delta:'-5%',up:true,data:[55,60,50,42,38,35,38,40,36,39,38,37]},
+    {name:'System CPU (%)',val:'21',unit:'%',delta:'+1%',up:true,data:[18,20,19,22,24,21,20,23,21,22,21,20]},
+  ]},
+  {title:'메모리 / 디스크',metrics:[
+    {name:'Memory Usage (%)',val:'61',unit:'%',delta:'+2%',up:false,data:[50,52,55,58,60,63,61,62,60,63,61,60]},
+    {name:'Buffer Cache (MB)',val:'83',unit:'MB',delta:'+8%',up:false,data:[70,72,74,76,78,80,82,83,82,84,83,83]},
+    {name:'Disk I/O (MB/s)',val:'45',unit:'MB/s',delta:'-2%',up:true,data:[48,47,46,46,45,44,45,46,45,45,45,44]},
+  ]},
+  {title:'네트워크 / 세션',metrics:[
+    {name:'Network In (Mbps)',val:'320',unit:'Mbps',delta:'+12%',up:false,data:[200,220,260,300,320,340,320,310,330,315,320,318]},
+    {name:'Active Sessions',val:'95',unit:'',delta:'-4%',up:true,data:[110,105,100,98,96,95,95,96,94,95,95,94]},
+    {name:'Wait Events/s',val:'48',unit:'/s',delta:'0%',up:true,data:[45,46,47,48,49,48,48,47,48,48,48,48]},
+  ]},
+];
+const COL=[{l:'#1a3a6e',f:'rgba(26,58,110,.07)'},{l:'#2e7d32',f:'rgba(46,125,50,.07)'},{l:'#1565c0',f:'rgba(21,101,192,.07)'}];
+const TOPT=['최근 1시간','최근 24시간','최근 7일','최근 30일'];
+let cid=0;const cont=document.getElementById('content');
+SEC.forEach(sec=>{
+  const w=document.createElement('div');
+  const l=document.createElement('div');l.className='sec-lbl';l.textContent=sec.title;w.appendChild(l);
+  const g=document.createElement('div');g.className='m-grid';
+  sec.metrics.forEach((m,mi)=>{
+    const id='c'+(cid++);const c=COL[mi];
+    const b=document.createElement('div');b.className='mcard';
+    b.innerHTML=`<div class="mhead"><div class="mname" title="${m.name}">${m.name}</div>
+      <select class="msel">${TOPT.map((o,i)=>`<option${i===1?' selected':''}>${o}</option>`).join('')}</select></div>
+      <div class="mgraph"><div class="mstat"><span class="mval">${m.val}</span><span class="munit">${m.unit}</span>
+      <span class="mdelta ${m.up?'dup':'ddn'}">${m.delta}</span></div>
+      <canvas id="${id}" style="display:block;width:100%!important;height:55px!important"></canvas></div>`;
+    g.appendChild(b);
+    setTimeout(()=>{
+      const el=document.getElementById(id);if(!el)return;
+      new Chart(el,{type:'line',data:{labels:Array.from({length:12},(_,i)=>i*2+'h'),datasets:[{data:m.data,borderColor:c.l,backgroundColor:c.f,borderWidth:1.5,pointRadius:0,pointHoverRadius:3,fill:true,tension:.4}]},options:{responsive:false,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:ct=>ct.parsed.y+m.unit}}},scales:{x:{display:false},y:{display:false,min:Math.min(...m.data)*.85,max:Math.max(...m.data)*1.1}},animation:{duration:500}}});
+    },80);
+  });
+  w.appendChild(g);cont.appendChild(w);
+});
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

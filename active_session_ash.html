@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ORAMON — Active Session · ASH</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+.ash{flex:1;overflow:hidden;display:flex;gap:12px;padding:14px 16px}
+.cc{width:228px;flex-shrink:0;background:var(--sur);border:1px solid var(--bd);border-radius:var(--r3);display:flex;flex-direction:column;overflow:hidden}
+.cc-h{padding:10px 13px;border-bottom:1px solid var(--bd);font-size:12px;font-weight:500;color:var(--t1)}
+.cc-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px}
+.dw{position:relative;width:144px;height:144px}
+.dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dv{font-size:22px;font-weight:600;color:var(--t1);font-family:var(--mono)}
+.ds{font-size:10px;color:var(--t3);margin-top:1px}
+.leg{width:100%;display:flex;flex-direction:column;gap:4px}
+.leg-r{display:flex;align-items:center;gap:6px;font-size:10.5px}
+.leg-d{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.leg-l{flex:1;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg-p{font-family:var(--mono);font-size:11px;color:var(--t1);font-weight:500}
+.right{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.frow{background:var(--sur);border:1px solid var(--bd);border-radius:var(--r3) var(--r3) 0 0;margin-bottom:-1px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="logo" href="index.html"><div class="logo-icon"><i class="ti ti-database"></i></div><span class="logo-txt">ORAMON</span></a>
+    <div class="sb-sec">Navigation</div>
+    <a class="nav-a active" href="active_session_now.html"><i class="ti ti-activity"></i>Active Session</a>
+    <a class="nav-a" href="wait_event.html"><i class="ti ti-clock-pause"></i>Wait Event</a>
+    <a class="nav-a" href="top_sql.html"><i class="ti ti-code"></i>Top SQL</a>
+    <a class="nav-a" href="index.html"><i class="ti ti-chart-bar"></i>Metric Summary</a>
+    <a class="nav-a" href="sql_monitor.html"><i class="ti ti-eye"></i>SQL Monitor</a>
+    <a class="nav-a" href="#"><i class="ti ti-layout-grid"></i>메뉴6</a>
+    <div class="sb-space"></div>
+  </aside>
+  <div class="main">
+    <nav class="topbar">
+      <a class="tab active" href="active_session_now.html">Active Session</a>
+      <a class="tab" href="wait_event.html">Wait Event</a>
+      <a class="tab" href="top_sql.html">Top SQL</a>
+      <a class="tab" href="index.html">Metric Summary</a>
+      <a class="tab" href="sql_monitor.html">SQL Monitor</a>
+      <a class="tab" href="#">메뉴6</a>
+      <div class="tb-right"><span class="sdot"></span><span class="st-txt">Connected</span><div class="tb-div"></div><button class="set-btn"><i class="ti ti-settings"></i>설정</button></div>
+    </nav>
+    <div class="sub-tabs">
+      <a class="sub-tab" href="active_session_now.html">Now Active</a>
+      <a class="sub-tab active" href="active_session_ash.html">ASH</a>
+    </div>
+    <div class="page">
+      <div class="ash">
+        <div class="cc">
+          <div class="cc-h">Wait 유형별 분포</div>
+          <div class="cc-b">
+            <div class="dw"><canvas id="donut" width="144" height="144"></canvas>
+              <div class="dc"><span class="dv">247</span><span class="ds">Sessions</span></div></div>
+            <div class="leg" id="leg"></div>
+          </div>
+        </div>
+        <div class="right">
+          <div class="filter-row frow">
+            <span class="f-lbl">SQL_ID</span><input class="f-inp" type="text" placeholder="SQL ID 입력" style="width:120px">
+            <span class="f-lbl">시작시간</span><input class="f-inp" type="datetime-local" style="width:170px">
+            <span class="f-lbl">종료시간</span><input class="f-inp" type="datetime-local" style="width:170px">
+            <button class="ic-btn">조회</button>
+          </div>
+          <div class="tbl-wrap" style="flex:1;border-radius:0 0 var(--r3) var(--r3)">
+            <div class="toolbar">
+              <span class="t-title">ASH (Active Session History)</span>
+              <div class="t-space"></div>
+              <span class="rf-lbl">자동 새로고침</span>
+              <div class="rf-grp">
+                <button class="rf-btn">5초</button><button class="rf-btn on">10초</button>
+                <button class="rf-btn">15초</button><button class="rf-btn">30초</button><button class="rf-btn">1분</button>
+              </div>
+            </div>
+            <div class="tbl-scroll">
+              <table>
+                <thead><tr><th>User</th><th>SQL_ID</th><th>Line</th><th>Operation</th><th>Event</th><th>CPU Tim</th><th>DB Time</th><th>Read MB</th><th>Write MB</th><th>Buffer IO_MB</th></tr></thead>
+                <tbody id="tb"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="setOv">
+  <div class="modal cfg-modal">
+    <div class="modal-head"><div class="modal-ttl"><i class="ti ti-adjustments-horizontal"></i>Metric 설정</div><button class="modal-x" id="setX"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body"><p class="modal-desc">대시보드에 표시할 메트릭을 선택하세요.</p><div class="cfg-grid" id="cfgGrid"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" id="setCancelBtn">취소</button><button class="btn btn-primary" id="setSaveBtn">저장</button></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const W=[{l:'db file sequential read',p:34,c:'#1a3a6e'},{l:'CPU',p:22,c:'#2e7d32'},{l:'log file sync',p:18,c:'#1565c0'},{l:'buffer busy waits',p:13,c:'#e65100'},{l:'direct path read',p:8,c:'#6a1b9a'},{l:'Other',p:5,c:'#90a4ae'}];
+new Chart(document.getElementById('donut'),{type:'doughnut',data:{labels:W.map(w=>w.l),datasets:[{data:W.map(w=>w.p),backgroundColor:W.map(w=>w.c),borderWidth:2,borderColor:'#fff',hoverOffset:4}]},options:{responsive:false,cutout:'64%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed}%`}}},animation:{duration:700}}});
+const leg=document.getElementById('leg');
+W.forEach(w=>leg.innerHTML+=`<div class="leg-r"><div class="leg-d" style="background:${w.c}"></div><span class="leg-l" title="${w.l}">${w.l}</span><span class="leg-p">${w.p}%</span></div>`);
+const US=['SYS','APP_USER','BATCH','DBA','SCOTT','HR','ORAMON'];
+const OP=['TABLE ACCESS FULL','INDEX UNIQUE SCAN','NESTED LOOPS','HASH JOIN','SORT AGGREGATE','MERGE JOIN'];
+const EV=['db file sequential read','CPU','log file sync','buffer busy waits','direct path read','enq: TX'];
+const ID=['a3k9fmzp2','b7r1qwtx4','c5nv8lgm0','d2yx3hka7','e9pz6ujb1','f4mw0rcs8'];
+const tb=document.getElementById('tb');
+Array.from({length:20},(_,i)=>{
+  const tr=document.createElement('tr');if(i===1||i===6||i===14)tr.classList.add('hl');
+  tr.innerHTML=`<td>${US[i%US.length]}</td><td>${ID[i%ID.length]}</td><td>${Math.floor(Math.random()*500)+1}</td>
+    <td class="t">${OP[i%OP.length]}</td><td class="t">${EV[i%EV.length]}</td>
+    <td>${(Math.random()*8000).toFixed(0)}</td><td>${(Math.random()*12000).toFixed(0)}</td>
+    <td>${(Math.random()*200).toFixed(1)}</td><td>${(Math.random()*50).toFixed(1)}</td><td>${(Math.random()*500).toFixed(1)}</td>`;
+  tb.appendChild(tr);
+});
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

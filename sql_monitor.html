@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ORAMON — SQL Monitor</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+.sm-page{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:14px 16px;gap:10px}
+.sm-btn{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:var(--r1);background:#1565c0;border:none;color:#fff;font-size:11px;font-family:var(--f);cursor:pointer;transition:background .12s;white-space:nowrap}
+.sm-btn:hover{background:#0d47a1}
+
+/* SQL Monitor Detail Modal (Slide 9) */
+.smd-modal{width:860px;max-width:calc(100vw - 40px);max-height:calc(100vh - 60px)}
+.smd-body{padding:0;overflow-y:auto;flex:1}
+.smd-sec{padding:12px 16px;border-bottom:1px solid var(--bd)}
+.smd-sec:last-child{border-bottom:none}
+.smd-sec-ttl{font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:9px}
+.kv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kv{background:var(--sur2);border:1px solid var(--bd);border-radius:var(--r2);padding:8px 10px}
+.kv-k{font-size:10px;color:var(--t3);margin-bottom:3px}
+.kv-v{font-size:12px;font-weight:500;color:var(--t1);font-family:var(--mono)}
+.kv-v.green{color:var(--green)}
+.kv-v.red{color:var(--red)}
+
+/* Activity bars */
+.act-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.act-item{display:flex;align-items:center;gap:8px;font-size:11px}
+.act-lbl{width:130px;color:var(--t2);flex-shrink:0;font-family:var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-bar-wrap{flex:1;height:14px;background:var(--sur2);border-radius:99px;overflow:hidden;border:1px solid var(--bd)}
+.act-bar{height:100%;border-radius:99px}
+.act-val{width:60px;text-align:right;color:var(--t1);font-family:var(--mono);font-size:11px;flex-shrink:0}
+
+/* Plan table inside modal */
+.smd-plan-wrap{overflow-x:auto}
+.smd-plan-tbl{width:100%;border-collapse:collapse;min-width:700px}
+.smd-plan-tbl thead tr{background:var(--navy)}
+.smd-plan-tbl thead th{padding:7px 10px;text-align:left;font-size:10.5px;font-weight:500;color:#fff;white-space:nowrap}
+.smd-plan-tbl tbody tr{border-bottom:1px solid var(--bd)}
+.smd-plan-tbl tbody td{padding:5px 10px;color:var(--t2);font-family:var(--mono);font-size:11px}
+.smd-plan-tbl tbody tr:hover{background:var(--row)}
+
+/* SQL text box in modal */
+.sql-pre{padding:11px 13px;background:var(--sur2);border:1px solid var(--bd);border-radius:var(--r2);font-family:var(--mono);font-size:12px;color:var(--t1);line-height:1.7;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="logo" href="index.html"><div class="logo-icon"><i class="ti ti-database"></i></div><span class="logo-txt">ORAMON</span></a>
+    <div class="sb-sec">Navigation</div>
+    <a class="nav-a" href="active_session_now.html"><i class="ti ti-activity"></i>Active Session</a>
+    <a class="nav-a" href="wait_event.html"><i class="ti ti-clock-pause"></i>Wait Event</a>
+    <a class="nav-a" href="top_sql.html"><i class="ti ti-code"></i>Top SQL</a>
+    <a class="nav-a" href="index.html"><i class="ti ti-chart-bar"></i>Metric Summary</a>
+    <a class="nav-a active" href="sql_monitor.html"><i class="ti ti-eye"></i>SQL Monitor</a>
+    <a class="nav-a" href="#"><i class="ti ti-layout-grid"></i>메뉴6</a>
+    <div class="sb-space"></div>
+  </aside>
+  <div class="main">
+    <nav class="topbar">
+      <a class="tab" href="active_session_now.html">Active Session</a>
+      <a class="tab" href="wait_event.html">Wait Event</a>
+      <a class="tab" href="top_sql.html">Top SQL</a>
+      <a class="tab" href="index.html">Metric Summary</a>
+      <a class="tab active" href="sql_monitor.html">SQL Monitor</a>
+      <a class="tab" href="#">메뉴6</a>
+      <div class="tb-right"><span class="sdot"></span><span class="st-txt">Connected</span><div class="tb-div"></div><button class="set-btn"><i class="ti ti-settings"></i>설정</button></div>
+    </nav>
+    <div class="page">
+      <div class="sm-page">
+        <!-- Filter + checkbox -->
+        <div class="filter-row" style="background:var(--sur);border:1px solid var(--bd);border-radius:var(--r3)">
+          <span class="f-lbl">시작일자</span><input class="f-inp" type="date">
+          <span class="f-lbl">시작시간</span><input class="f-inp" type="time" style="width:108px">
+          <span class="f-lbl">종료일자</span><input class="f-inp" type="date">
+          <span class="f-lbl">종료시간</span><input class="f-inp" type="time" style="width:108px">
+          <button class="ic-btn">조회</button>
+          <div class="t-space"></div>
+          <label class="f-chk"><input type="checkbox" id="chkRunning" checked>현재 실행 중</label>
+          <span class="rf-lbl">자동 새로고침</span>
+          <div class="rf-grp">
+            <button class="rf-btn">5초</button><button class="rf-btn on">10초</button>
+            <button class="rf-btn">15초</button><button class="rf-btn">30초</button><button class="rf-btn">1분</button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="tbl-wrap" style="flex:1;min-height:0">
+          <div class="toolbar">
+            <span class="t-title">SQL Monitor</span>
+            <span style="font-size:11px;color:var(--t3);margin-left:4px">ROW 클릭 시 상세보기 · SQL Text 50자 표시</span>
+          </div>
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr>
+                <th>SQL ID</th><th>Status</th>
+                <th>First Refresh Time</th><th>Last Refresh Time</th><th>SQL Start Time</th>
+                <th>Elapsed Time</th><th>CPU Time</th><th>Buffer Gets</th><th>SQL</th>
+              </tr></thead>
+              <tbody id="smTb"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Detail panel -->
+        <div class="detail">
+          <div class="detail-head">
+            <span class="detail-ttl" id="detailId">상세보기 — SQL 행을 클릭하세요</span>
+            <button class="sm-btn" id="smViewBtn" onclick="openSMDetail()"><i class="ti ti-eye"></i>SQL Monitor 보기</button>
+          </div>
+          <div class="detail-body" id="detailBody">-- SQL 행을 클릭하면 전문이 표시됩니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="overlay" id="setOv">
+  <div class="modal cfg-modal">
+    <div class="modal-head"><div class="modal-ttl"><i class="ti ti-adjustments-horizontal"></i>Metric 설정</div><button class="modal-x" id="setX"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body"><p class="modal-desc">대시보드에 표시할 메트릭을 선택하세요.</p><div class="cfg-grid" id="cfgGrid"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" id="setCancelBtn">취소</button><button class="btn btn-primary" id="setSaveBtn">저장</button></div>
+  </div>
+</div>
+
+<!-- SQL Monitor Detail Modal (Slide 9) -->
+<div class="overlay" id="smdOv">
+  <div class="modal smd-modal">
+    <div class="modal-head">
+      <div class="modal-ttl"><i class="ti ti-eye"></i>SQL Monitor 상세 — <span id="smdSqlId" style="font-family:var(--mono);font-size:13px"></span></div>
+      <button class="modal-x" onclick="closeOverlay('smdOv')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="smd-body">
+
+      <!-- General info -->
+      <div class="smd-sec">
+        <div class="smd-sec-ttl">General Information</div>
+        <div class="kv-grid">
+          <div class="kv"><div class="kv-k">Status</div><div class="kv-v green" id="smdStatus">EXECUTING</div></div>
+          <div class="kv"><div class="kv-k">SQL Start Time</div><div class="kv-v" id="smdStart"></div></div>
+          <div class="kv"><div class="kv-k">Elapsed Time</div><div class="kv-v" id="smdElapsed"></div></div>
+          <div class="kv"><div class="kv-k">CPU Time</div><div class="kv-v" id="smdCpu"></div></div>
+          <div class="kv"><div class="kv-k">Buffer Gets</div><div class="kv-v" id="smdBuf"></div></div>
+          <div class="kv"><div class="kv-k">Disk Reads</div><div class="kv-v" id="smdDisk"></div></div>
+          <div class="kv"><div class="kv-k">Fetches</div><div class="kv-v" id="smdFetch"></div></div>
+          <div class="kv"><div class="kv-k">Rows Processed</div><div class="kv-v" id="smdRows"></div></div>
+        </div>
+      </div>
+
+      <!-- Activity (wait breakdown) -->
+      <div class="smd-sec">
+        <div class="smd-sec-ttl">Wait Activity</div>
+        <div class="act-grid" id="actGrid"></div>
+      </div>
+
+      <!-- SQL Text -->
+      <div class="smd-sec">
+        <div class="smd-sec-ttl">SQL Text</div>
+        <div class="sql-pre" id="smdSql"></div>
+      </div>
+
+      <!-- Execution Plan -->
+      <div class="smd-sec">
+        <div class="smd-sec-ttl">Execution Plan</div>
+        <div class="smd-plan-wrap">
+          <table class="smd-plan-tbl">
+            <thead><tr><th>#</th><th>Operation</th><th>Name</th><th>Rows</th><th>Bytes</th><th>Cost (%CPU)</th><th>Time</th><th>Starts</th><th>E-Rows</th><th>A-Rows</th><th>Buffers</th></tr></thead>
+            <tbody id="smdPlanTb"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeOverlay('smdOv')">닫기</button></div>
+  </div>
+</div>
+
+<script>
+const STATUSES=['EXECUTING','DONE (ALL ROWS)','DONE (FIRST N ROWS)','FAILED'];
+const STATUS_CLS=['badge-green','badge-blue','badge-gray','badge-red'];
+const STATUS_STYLE=['color:var(--green)','color:var(--blue)','color:var(--t3)','color:var(--red)'];
+
+const SQLS=[
+  {id:'a3k9fmzp2',status:0,first:'2025-05-25 08:00:01',last:'2025-05-25 14:22:45',start:'2025-05-25 14:20:13',el:'2m 32s',cpu:'1m 58s',buf:'2,840,100',disk:'38,200',fetch:'1,240',rows:'24,810',full:"SELECT /* full_scan */ a.order_id, a.status,\n       b.customer_name, b.email\nFROM   orders a, customers b\nWHERE  a.cust_id = b.id\n  AND  a.status = :1\nORDER BY a.created_at DESC"},
+  {id:'b7r1qwtx4',status:1,first:'2025-05-25 09:15:00',last:'2025-05-25 14:18:30',start:'2025-05-25 14:18:22',el:'8.4s',cpu:'6.1s',buf:'1,204,000',disk:'4,100',fetch:'880',rows:'880',full:"UPDATE accounts\nSET    balance    = balance - :1,\n       updated_at = SYSDATE\nWHERE  account_id = :2\n  AND  status     = 'ACTIVE'"},
+  {id:'c5nv8lgm0',status:0,first:'2025-05-25 10:00:00',last:'2025-05-25 14:25:00',start:'2025-05-25 14:24:50',el:'10.2s',cpu:'8.8s',buf:'980,200',disk:'2,800',fetch:'3,412',rows:'3,412',full:"SELECT COUNT(*)\nFROM   log_entries\nWHERE  created_at > SYSDATE - 1\n  AND  level IN ('ERROR', 'WARN')"},
+  {id:'d2yx3hka7',status:3,first:'2025-05-25 11:30:00',last:'2025-05-25 13:45:00',start:'2025-05-25 13:44:22',el:'38s',cpu:'29s',buf:'755,400',disk:'12,000',fetch:'510',rows:'0',full:"INSERT INTO audit_log\n       (event_type, user_id, target_id, detail, created_at)\nVALUES (:1, :2, :3, :4, SYSDATE)"},
+  {id:'e9pz6ujb1',status:2,first:'2025-05-25 07:00:00',last:'2025-05-25 14:10:00',start:'2025-05-25 14:08:30',el:'1m 30s',cpu:'52s',buf:'634,000',disk:'8,400',fetch:'2,100',rows:'2,100',full:"DELETE FROM temp_session_data\nWHERE  created_at     < :1\n  AND  session_status = 'EXPIRED'"},
+  {id:'f4mw0rcs8',status:0,first:'2025-05-25 12:00:00',last:'2025-05-25 14:23:00',start:'2025-05-25 14:22:00',el:'1m 2s',cpu:'48s',buf:'410,200',disk:'5,200',fetch:'760',rows:'5,320',full:"SELECT a.*, b.dept_name\nFROM   employees   a\nJOIN   departments b ON a.dept_id = b.id\nWHERE  a.status   = 'ACTIVE'\n  AND  b.location = :1"},
+];
+
+const PLAN_ROWS=[
+  {n:0,op:'SELECT STATEMENT',name:'',rows:'',bytes:'',cost:'1842(100)',time:'0:00:02',starts:'1',erow:'',arow:'24810',buf:''},
+  {n:1,op:'  SORT ORDER BY',name:'',rows:'1K',bytes:'98K',cost:'1842(1)',time:'0:00:02',starts:'1',erow:'1K',arow:'24810',buf:''},
+  {n:2,op:'    HASH JOIN',name:'',rows:'1K',bytes:'98K',cost:'1840(1)',time:'0:00:01',starts:'1',erow:'1K',arow:'24810',buf:''},
+  {n:3,op:'      TABLE ACCESS FULL',name:'CUSTOMERS',rows:'50K',bytes:'2M',cost:'320(1)',time:'0:00:00',starts:'1',erow:'50K',arow:'50000',buf:'1240'},
+  {n:4,op:'      TABLE ACCESS BY INDEX',name:'ORDERS',rows:'1K',bytes:'48K',cost:'1518(1)',time:'0:00:01',starts:'50000',erow:'1K',arow:'24810',buf:'3820'},
+  {n:5,op:'        INDEX RANGE SCAN',name:'IDX_ORD_STAT',rows:'1K',bytes:'',cost:'12(0)',time:'0:00:00',starts:'50000',erow:'1K',arow:'24810',buf:'24'},
+];
+
+const WAITS=[
+  {l:'db file sequential read',pct:38,c:'#1a3a6e'},
+  {l:'CPU',pct:28,c:'#2e7d32'},
+  {l:'log file sync',pct:16,c:'#1565c0'},
+  {l:'buffer busy waits',pct:11,c:'#e65100'},
+  {l:'direct path read',pct:7,c:'#6a1b9a'},
+];
+
+const STATUS_LABELS=['EXECUTING','DONE (ALL ROWS)','DONE (FIRST N ROWS)','FAILED'];
+
+let selSql=null;
+const smTb=document.getElementById('smTb');
+
+SQLS.forEach(r=>{
+  const st=r.status;
+  const stCls=['badge-green','badge-blue','badge-gray','badge-red'][st];
+  const tr=document.createElement('tr');
+  const sqlShort=r.full.replace(/\n\s*/g,' ').substring(0,50)+'…';
+  tr.innerHTML=`<td>${r.id}</td>
+    <td><span class="badge ${stCls}">${STATUS_LABELS[st]}</span></td>
+    <td>${r.first}</td><td>${r.last}</td><td>${r.start}</td>
+    <td>${r.el}</td><td>${r.cpu}</td><td>${r.buf}</td>
+    <td class="clip t" title="${r.full.replace(/\n\s*/g,' ')}">${sqlShort}</td>`;
+  tr.addEventListener('click',()=>{
+    document.querySelectorAll('#smTb tr').forEach(t=>t.classList.remove('hl'));
+    tr.classList.add('hl'); selSql=r;
+    document.getElementById('detailId').textContent='상세보기 — '+r.id;
+    document.getElementById('detailBody').textContent=r.full;
+  });
+  smTb.appendChild(tr);
+});
+
+// Filter by checkbox
+document.getElementById('chkRunning').addEventListener('change',function(){
+  document.querySelectorAll('#smTb tr').forEach((tr,i)=>{
+    if(this.checked){
+      tr.style.display=SQLS[i]?.status===0?'':'none';
+    }else{
+      tr.style.display='';
+    }
+  });
+});
+
+function openSMDetail(){
+  if(!selSql){alert('SQL 행을 먼저 선택하세요.');return;}
+  const r=selSql;
+  const st=r.status;
+  document.getElementById('smdSqlId').textContent=r.id;
+  const stEl=document.getElementById('smdStatus');
+  stEl.textContent=STATUS_LABELS[st];
+  stEl.style.cssText=['color:var(--green)','color:var(--blue-tab)','color:var(--t3)','color:var(--red)'][st];
+  document.getElementById('smdStart').textContent=r.start;
+  document.getElementById('smdElapsed').textContent=r.el;
+  document.getElementById('smdCpu').textContent=r.cpu;
+  document.getElementById('smdBuf').textContent=r.buf;
+  document.getElementById('smdDisk').textContent=r.disk;
+  document.getElementById('smdFetch').textContent=r.fetch;
+  document.getElementById('smdRows').textContent=r.rows;
+  document.getElementById('smdSql').textContent=r.full;
+
+  // Activity bars
+  const ag=document.getElementById('actGrid');ag.innerHTML='';
+  WAITS.forEach(w=>{
+    ag.innerHTML+=`<div class="act-item">
+      <span class="act-lbl" title="${w.l}">${w.l}</span>
+      <div class="act-bar-wrap"><div class="act-bar" style="width:${w.pct}%;background:${w.c}"></div></div>
+      <span class="act-val">${w.pct}%</span>
+    </div>`;
+  });
+
+  // Plan
+  const pt=document.getElementById('smdPlanTb');pt.innerHTML='';
+  PLAN_ROWS.forEach(p=>{
+    pt.innerHTML+=`<tr><td>${p.n}</td><td>${p.op}</td><td>${p.name}</td><td>${p.rows}</td><td>${p.bytes}</td><td>${p.cost}</td><td>${p.time}</td><td>${p.starts}</td><td>${p.erow}</td><td>${p.arow}</td><td>${p.buf}</td></tr>`;
+  });
+
+  openOverlay('smdOv');
+}
+document.getElementById('smdOv').addEventListener('click',e=>{if(e.target===document.getElementById('smdOv'))closeOverlay('smdOv');});
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

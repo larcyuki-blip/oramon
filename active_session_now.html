@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ORAMON — Active Session · Now Active</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>.inner{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:14px 16px}</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="logo" href="index.html"><div class="logo-icon"><i class="ti ti-database"></i></div><span class="logo-txt">ORAMON</span></a>
+    <div class="sb-sec">Navigation</div>
+    <a class="nav-a active" href="active_session_now.html"><i class="ti ti-activity"></i>Active Session</a>
+    <a class="nav-a" href="wait_event.html"><i class="ti ti-clock-pause"></i>Wait Event</a>
+    <a class="nav-a" href="top_sql.html"><i class="ti ti-code"></i>Top SQL</a>
+    <a class="nav-a" href="index.html"><i class="ti ti-chart-bar"></i>Metric Summary</a>
+    <a class="nav-a" href="sql_monitor.html"><i class="ti ti-eye"></i>SQL Monitor</a>
+    <a class="nav-a" href="#"><i class="ti ti-layout-grid"></i>메뉴6</a>
+    <div class="sb-space"></div>
+  </aside>
+  <div class="main">
+    <nav class="topbar">
+      <a class="tab active" href="active_session_now.html">Active Session</a>
+      <a class="tab" href="wait_event.html">Wait Event</a>
+      <a class="tab" href="top_sql.html">Top SQL</a>
+      <a class="tab" href="index.html">Metric Summary</a>
+      <a class="tab" href="sql_monitor.html">SQL Monitor</a>
+      <a class="tab" href="#">메뉴6</a>
+      <div class="tb-right"><span class="sdot"></span><span class="st-txt">Connected</span><div class="tb-div"></div><button class="set-btn"><i class="ti ti-settings"></i>설정</button></div>
+    </nav>
+    <div class="sub-tabs">
+      <a class="sub-tab active" href="active_session_now.html">Now Active</a>
+      <a class="sub-tab" href="active_session_ash.html">ASH</a>
+    </div>
+    <div class="page"><div class="inner">
+      <div class="tbl-wrap" style="flex:1">
+        <div class="toolbar">
+          <span class="t-title">Now Active Sessions</span>
+          <span style="font-size:11px;color:var(--t3);margin-left:3px">현재 활성 세션</span>
+          <div class="t-space"></div>
+          <span class="rf-lbl">자동 새로고침</span>
+          <div class="rf-grp">
+            <button class="rf-btn">5초</button><button class="rf-btn on">10초</button>
+            <button class="rf-btn">15초</button><button class="rf-btn">30초</button><button class="rf-btn">1분</button>
+          </div>
+          <button class="ic-btn" style="margin-left:4px"><i class="ti ti-refresh"></i>새로고침</button>
+        </div>
+        <div class="tbl-scroll">
+          <table>
+            <thead><tr><th>SID</th><th>SERIAL#</th><th>SQL 수행시간</th><th>이벤트</th><th>Wait Time (S)</th><th>Blocking Session</th><th>SQL</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="overlay" id="setOv">
+  <div class="modal cfg-modal">
+    <div class="modal-head"><div class="modal-ttl"><i class="ti ti-adjustments-horizontal"></i>Metric 설정</div><button class="modal-x" id="setX"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body"><p class="modal-desc">대시보드에 표시할 메트릭을 선택하세요.</p><div class="cfg-grid" id="cfgGrid"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" id="setCancelBtn">취소</button><button class="btn btn-primary" id="setSaveBtn">저장</button></div>
+  </div>
+</div>
+<script>
+const EV=['db file sequential read','log file sync','CPU','buffer busy waits','enq: TX - row lock contention','direct path read','latch: cache buffers chains'];
+const SQ=['SELECT /* idx */ * FROM orders WHERE status=:1','UPDATE accounts SET balance=balance-:1 WHERE id=:2','SELECT COUNT(*) FROM log_entries WHERE ts > SYSDATE-1','INSERT INTO audit_log VALUES(:1,:2,:3,:4)','DELETE FROM temp_data WHERE created < :1','SELECT a.*, b.name FROM sessions a JOIN users b ON a.uid=b.id'];
+const tb=document.getElementById('tb');
+Array.from({length:20},(_,i)=>{
+  const tr=document.createElement('tr');
+  if(i===2||i===7||i===13)tr.classList.add('hl');
+  tr.innerHTML=`<td>${100+Math.floor(Math.random()*900)}</td><td>${1000+Math.floor(Math.random()*9000)}</td>
+    <td>${(Math.random()*120).toFixed(2)}s</td><td class="t">${EV[i%EV.length]}</td>
+    <td>${(Math.random()*5).toFixed(3)}</td><td>${Math.random()>.7?100+Math.floor(Math.random()*900):'-'}</td>
+    <td class="clip t" title="${SQ[i%SQ.length]}">${SQ[i%SQ.length]}</td>`;
+  tb.appendChild(tr);
+});
+</script>
+<script src="shared.js"></script>
+</body>
+</html>
